@@ -1,0 +1,534 @@
+import React, { useState, useMemo } from 'react';
+import { Users, UserX, HeartPulse, Shield, Moon, Sun, Skull, Trophy, Play, ArrowRight, Eye, EyeOff, RotateCcw, Search, AlertTriangle, HelpCircle } from 'lucide-react';
+
+// --- الثوابت وإدارة الحالة (FSM) ---
+const PHASES = {
+  SETUP: 'SETUP',
+  ROLE_REVEAL: 'ROLE_REVEAL',
+  NIGHT_TRANSITION: 'NIGHT_TRANSITION',
+  NIGHT_ACTION: 'NIGHT_ACTION',
+  NIGHT_INVESTIGATION_RESULT: 'NIGHT_INVESTIGATION_RESULT',
+  DAY_SUMMARY: 'DAY_SUMMARY',
+  VOTING: 'VOTING',
+  GAME_OVER: 'GAME_OVER'
+};
+
+const ROLES = {
+  MAFIA: 'MAFIA',
+  DOCTOR: 'DOCTOR',
+  INVESTIGATOR: 'INVESTIGATOR',
+  CITIZEN: 'CITIZEN'
+};
+
+// هيكل بيانات أسئلة التمويه بالخيارات المتعددة
+const CAMOUFLAGE_DATA = [
+  { q: "ما هي وجبتك المفضلة؟", opts: ["بيتزا", "برجر", "شاورما", "سوشي"] },
+  { q: "ما هو فصلك المفضل؟", opts: ["الصيف", "الشتاء", "الربيع", "الخريف"] },
+  { q: "أين تفضل قضاء الإجازة؟", opts: ["البحر", "الجبال", "المدينة", "الريف"] },
+  { q: "ما هو مشروبك المفضل؟", opts: ["القهوة", "الشاي", "عصير طازج", "مشروب غازي"] },
+  { q: "نوع الأفلام المفضل لك؟", opts: ["أكشن", "كوميدي", "رعب", "خيال علمي"] },
+  { q: "إذا كان لديك قوة خارقة، ماذا تختار؟", opts: ["الطيران", "الاختفاء", "قراءة الأفكار", "السفر عبر الزمن"] },
+  { q: "ما هو حيوانك الأليف المفضل؟", opts: ["قطة", "كلب", "عصفور", "سمكة"] },
+  { q: "ما هو لونك المفضل؟", opts: ["الأسود", "الأزرق", "الأحمر", "الأخضر"] }
+];
+
+export default function MafiaGame() {
+  // --- حالة اللعبة (State) ---
+  const [phase, setPhase] = useState(PHASES.SETUP);
+  const [players, setPlayers] = useState([
+    { id: 1, name: '', role: null, isAlive: true },
+    { id: 2, name: '', role: null, isAlive: true },
+    { id: 3, name: '', role: null, isAlive: true },
+    { id: 4, name: '', role: null, isAlive: true },
+    { id: 5, name: '', role: null, isAlive: true },
+  ]);
+  const [mafiaCount, setMafiaCount] = useState(1);
+  const [hasDoctor, setHasDoctor] = useState(true);
+  const [hasInvestigator, setHasInvestigator] = useState(true);
+
+  const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
+  const [nightActions, setNightActions] = useState({ mafiaTarget: null, doctorTarget: null });
+  const [investigationResult, setInvestigationResult] = useState(null);
+  const [daySummary, setDaySummary] = useState({ diedPlayerId: null });
+  const [winner, setWinner] = useState(null);
+  const [isRoleVisible, setIsRoleVisible] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // حالة لتتبع اختيار المواطن لسؤال التمويه
+  const [dummySelection, setDummySelection] = useState(null);
+
+  // --- دوال مساعدة (Memoized) ---
+  const alivePlayers = useMemo(() => players.filter(p => p.isAlive), [players]);
+  const mafiaTeam = useMemo(() => players.filter(p => p.role === ROLES.MAFIA), [players]);
+
+  // سؤال عشوائي بخياراته للمواطن (مستقر طوال دور اللاعب)
+  const citizenDummyData = useMemo(() => {
+    return CAMOUFLAGE_DATA[Math.floor(Math.random() * CAMOUFLAGE_DATA.length)];
+  }, [currentPlayerIndex, phase]);
+
+  // --- 1. مرحلة الإعداد (Setup) ---
+  const handleStartGame = () => {
+    if (players.some(p => p.name.trim() === '')) {
+      setErrorMsg('يرجى إدخال أسماء جميع اللاعبين أولاً.');
+      return;
+    }
+
+    let specialRolesCount = Number(mafiaCount) + (hasDoctor ? 1 : 0) + (hasInvestigator ? 1 : 0);
+    if (specialRolesCount >= players.length) {
+      setErrorMsg('عدد الأدوار الخاصة كبير جداً. يجب أن يبقى مواطن عادي واحد على الأقل.');
+      return;
+    }
+    if (mafiaCount >= players.length / 2) {
+      setErrorMsg('عدد المافيا يجب أن يكون أقل من نصف عدد اللاعبين.');
+      return;
+    }
+
+    let rolesPool = Array(Number(mafiaCount)).fill(ROLES.MAFIA);
+    if (hasDoctor) rolesPool.push(ROLES.DOCTOR);
+    if (hasInvestigator) rolesPool.push(ROLES.INVESTIGATOR);
+    while (rolesPool.length < players.length) rolesPool.push(ROLES.CITIZEN);
+
+    // خلط الأدوار
+    for (let i = rolesPool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rolesPool[i], rolesPool[j]] = [rolesPool[j], rolesPool[i]];
+    }
+
+    setPlayers(players.map((p, i) => ({ ...p, role: rolesPool[i], isAlive: true })));
+    setCurrentPlayerIndex(0);
+    setErrorMsg('');
+    setPhase(PHASES.ROLE_REVEAL);
+  };
+
+  // --- 2. مرحلة كشف الأدوار ---
+  const handleNextReveal = () => {
+    setIsRoleVisible(false);
+    if (currentPlayerIndex < players.length - 1) {
+      setCurrentPlayerIndex(currentPlayerIndex + 1);
+    } else {
+      setCurrentPlayerIndex(0);
+      setPhase(PHASES.NIGHT_TRANSITION);
+    }
+  };
+
+  // --- 3. مرحلة الليل ---
+  const handleNightChoice = (targetId) => {
+    const activePlayer = alivePlayers[currentPlayerIndex];
+    let newActions = { ...nightActions };
+
+    if (activePlayer.role === ROLES.MAFIA) newActions.mafiaTarget = targetId;
+    if (activePlayer.role === ROLES.DOCTOR) newActions.doctorTarget = targetId;
+
+    if (activePlayer.role === ROLES.INVESTIGATOR && targetId) {
+        const target = players.find(p => p.id === targetId);
+        setInvestigationResult({
+            name: target.name,
+            isMafia: target.role === ROLES.MAFIA
+        });
+        setNightActions(newActions);
+        setPhase(PHASES.NIGHT_INVESTIGATION_RESULT);
+        return;
+    }
+
+    // تنظيف حالة اختيار التمويه قبل الانتقال للاعب التالي
+    setDummySelection(null);
+    setNightActions(newActions);
+    proceedToNextNightPlayer();
+  };
+
+  const proceedToNextNightPlayer = () => {
+    if (currentPlayerIndex < alivePlayers.length - 1) {
+        setCurrentPlayerIndex(currentPlayerIndex + 1);
+        setPhase(PHASES.NIGHT_TRANSITION);
+      } else {
+        resolveNightResults(nightActions);
+      }
+  };
+
+  const closeInvestigationResult = () => {
+      setInvestigationResult(null);
+      proceedToNextNightPlayer();
+  };
+
+  const resolveNightResults = (actions) => {
+    let diedId = (actions.mafiaTarget && actions.mafiaTarget !== actions.doctorTarget) ? actions.mafiaTarget : null;
+
+    const updatedPlayers = players.map(p => p.id === diedId ? { ...p, isAlive: false } : p);
+    setPlayers(updatedPlayers);
+    setDaySummary({ diedPlayerId: diedId });
+    setNightActions({ mafiaTarget: null, doctorTarget: null });
+
+    if (!checkWin(updatedPlayers)) {
+      setPhase(PHASES.DAY_SUMMARY);
+    }
+  };
+
+  // --- 4. التصويت ونهاية اللعبة ---
+  const handleVoteExecution = (targetId) => {
+    let updatedPlayers = players;
+    if (targetId) {
+      updatedPlayers = players.map(p => p.id === targetId ? { ...p, isAlive: false } : p);
+      setPlayers(updatedPlayers);
+    }
+
+    if (!checkWin(updatedPlayers)) {
+      setCurrentPlayerIndex(0);
+      setPhase(PHASES.NIGHT_TRANSITION);
+    }
+  };
+
+  const checkWin = (currentPlayers) => {
+    const mCount = currentPlayers.filter(p => p.isAlive && p.role === ROLES.MAFIA).length;
+    const cCount = currentPlayers.filter(p => p.isAlive && p.role !== ROLES.MAFIA).length;
+
+    if (mCount === 0) {
+      setWinner('CITIZENS');
+      setPhase(PHASES.GAME_OVER);
+      return true;
+    }
+    if (mCount >= cCount) {
+      setWinner('MAFIA');
+      setPhase(PHASES.GAME_OVER);
+      return true;
+    }
+    return false;
+  };
+
+  // ==========================================
+  // واجهة المستخدم (UI Renders)
+  // ==========================================
+
+  if (phase === PHASES.SETUP) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 p-4 flex flex-col items-center justify-center font-sans" dir="rtl">
+        <div className="w-full max-w-md space-y-6">
+          <div className="text-center">
+            <h1 className="text-6xl font-black text-white mb-2 tracking-tighter drop-shadow-md">مافيا</h1>
+            <p className="text-red-400 font-bold text-lg">صراع البقاء والخداع</p>
+          </div>
+
+          <div className="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-700">
+            <h2 className="text-white font-bold mb-4 flex items-center gap-2 text-xl"><Users className="text-blue-400"/> قائمة اللاعبين</h2>
+
+            <div className="space-y-3 max-h-64 overflow-y-auto mb-4 pr-2 custom-scrollbar">
+              {players.map((p, i) => (
+                <div key={p.id} className="flex gap-2">
+                  <input
+                    className="flex-1 bg-slate-800 border border-slate-600 p-3 rounded-lg text-white font-bold placeholder-slate-400 focus:border-blue-500 focus:outline-none transition-all"
+                    placeholder={`اللاعب ${i+1}`}
+                    value={p.name}
+                    onChange={(e) => setPlayers(players.map(pl => pl.id === p.id ? {...pl, name: e.target.value} : pl))}
+                  />
+                  {players.length > 4 && (
+                    <button onClick={() => setPlayers(players.filter(pl => pl.id !== p.id))} className="bg-slate-800 text-red-400 p-3 rounded-lg border border-slate-600 hover:bg-red-900 hover:text-white transition-all">
+                      <UserX size={20} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <button onClick={() => setPlayers([...players, {id: Date.now(), name: '', isAlive: true, role: null}])} className="w-full py-3 mb-6 border-2 border-dashed border-slate-600 text-slate-300 rounded-lg font-bold hover:border-slate-400 hover:text-white transition-all">
+              + إضافة لاعب جديد
+            </button>
+
+            <div className="grid grid-cols-3 gap-3 border-t border-slate-700 pt-4">
+              <div>
+                <label className="text-sm text-slate-300 block mb-2 font-bold">المافيا</label>
+                <input type="number" value={mafiaCount} min="1" max={Math.floor(players.length / 2)} onChange={e => setMafiaCount(e.target.value)} className="w-full bg-slate-800 border border-slate-600 p-3 rounded-lg text-white font-bold text-center focus:outline-none focus:border-red-500"/>
+              </div>
+              <div>
+                <label className="text-sm text-slate-300 block mb-2 font-bold flex items-center gap-1 justify-center"><HeartPulse size={16}/> الطبيب</label>
+                <button onClick={() => setHasDoctor(!hasDoctor)} className={`w-full p-3 rounded-lg border-2 font-bold transition-all ${hasDoctor ? 'border-green-500 bg-green-600 text-white' : 'border-slate-600 bg-slate-800 text-slate-400'}`}>
+                  {hasDoctor ? 'مفعل' : 'معطل'}
+                </button>
+              </div>
+              <div>
+                <label className="text-sm text-slate-300 block mb-2 font-bold flex items-center gap-1 justify-center"><Search size={16}/> المحقق</label>
+                <button onClick={() => setHasInvestigator(!hasInvestigator)} className={`w-full p-3 rounded-lg border-2 font-bold transition-all ${hasInvestigator ? 'border-blue-500 bg-blue-600 text-white' : 'border-slate-600 bg-slate-800 text-slate-400'}`}>
+                  {hasInvestigator ? 'مفعل' : 'معطل'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {errorMsg && <div className="bg-red-900/50 border border-red-500 text-red-200 p-4 rounded-lg font-bold flex items-center gap-2"><AlertTriangle size={20}/> {errorMsg}</div>}
+
+          <button onClick={handleStartGame} className="w-full bg-red-600 text-white p-4 rounded-xl font-black text-2xl hover:bg-red-500 transition-all shadow-lg">
+            بدء اللعبة
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === PHASES.ROLE_REVEAL) {
+    const p = players[currentPlayerIndex];
+    const teammates = mafiaTeam.filter(m => m.id !== p.id);
+
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans" dir="rtl">
+        <div className="w-full max-w-md text-center space-y-6 animate-in fade-in zoom-in">
+          <div className="bg-slate-900 p-8 rounded-3xl shadow-2xl border border-slate-700">
+            <h2 className="text-slate-400 font-bold mb-2 text-lg">مرر الهاتف سراً إلى:</h2>
+            <h1 className="text-5xl font-black mb-8 text-white">{p.name}</h1>
+
+            {!isRoleVisible ? (
+              <button onClick={() => setIsRoleVisible(true)} className="w-full bg-blue-600 text-white p-5 rounded-xl font-black text-xl flex items-center justify-center gap-3 hover:bg-blue-500 transition-colors">
+                <Eye size={24}/> اكشف هويتك
+              </button>
+            ) : (
+              <div className="space-y-6 animate-in slide-in-from-bottom">
+                <div className={`p-8 rounded-2xl border-2 ${p.role === ROLES.MAFIA ? 'border-red-500 bg-red-950/40' : p.role === ROLES.DOCTOR ? 'border-green-500 bg-green-900/20' : p.role === ROLES.INVESTIGATOR ? 'border-blue-500 bg-blue-900/20' : 'border-slate-500 bg-slate-800'}`}>
+                   <div className="flex justify-center mb-4">
+                       {p.role === ROLES.MAFIA && <Skull size={64} className="text-red-500"/>}
+                       {p.role === ROLES.DOCTOR && <HeartPulse size={64} className="text-green-400"/>}
+                       {p.role === ROLES.INVESTIGATOR && <Search size={64} className="text-blue-400"/>}
+                       {p.role === ROLES.CITIZEN && <Shield size={64} className="text-slate-400"/>}
+                   </div>
+                   <h2 className="text-3xl font-black mb-2 text-white">
+                       {p.role === ROLES.MAFIA ? 'أنت المافيا' : p.role === ROLES.DOCTOR ? 'أنت الطبيب' : p.role === ROLES.INVESTIGATOR ? 'أنت المحقق' : 'أنت مواطن'}
+                   </h2>
+                   <p className="text-slate-300 font-bold text-sm">
+                       {p.role === ROLES.MAFIA ? 'اقضِ على المواطنين في الظلام.' : p.role === ROLES.DOCTOR ? 'عالج شخصاً واحداً كل ليلة.' : p.role === ROLES.INVESTIGATOR ? 'اكشف هوية شخص واحد كل ليلة.' : 'ساعد في كشف المافيا بالنهار.'}
+                   </p>
+
+                   {p.role === ROLES.MAFIA && teammates.length > 0 && (
+                     <div className="mt-6 p-4 bg-red-900/40 border border-red-500/50 rounded-xl text-red-200">
+                       <p className="font-bold text-sm mb-1">زملاؤك في المافيا:</p>
+                       <p className="font-black text-lg">{teammates.map(m => m.name).join('، ')}</p>
+                     </div>
+                   )}
+                </div>
+                <button onClick={handleNextReveal} className="w-full bg-slate-700 text-white p-5 rounded-xl font-black text-lg flex items-center justify-center gap-2 hover:bg-slate-600 transition-colors">
+                   إخفاء وتمرير <EyeOff size={20}/>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === PHASES.NIGHT_TRANSITION || phase === PHASES.NIGHT_ACTION) {
+    const activePlayer = alivePlayers[currentPlayerIndex];
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans" dir="rtl">
+        <div className="w-full max-w-md text-center space-y-6">
+          <Moon className="mx-auto text-blue-300 animate-pulse" size={64} />
+          <h1 className="text-4xl font-black text-white">المدينة تنام</h1>
+
+          <div className="bg-slate-900 p-8 rounded-3xl shadow-2xl border border-slate-700">
+            {phase === PHASES.NIGHT_TRANSITION ? (
+              <>
+                <p className="text-slate-400 font-bold mb-2">مرر الهاتف بصمت إلى:</p>
+                <h2 className="text-4xl font-black text-white mb-8">{activePlayer.name}</h2>
+                <button onClick={() => setPhase(PHASES.NIGHT_ACTION)} className="w-full bg-blue-600 text-white p-5 rounded-xl font-black text-xl hover:bg-blue-500 transition-colors">
+                  أنا {activePlayer.name}، ابدأ
+                </button>
+              </>
+            ) : (
+              <div className="space-y-6 animate-in fade-in">
+                {activePlayer.role === ROLES.CITIZEN ? (
+                  <div className="space-y-5 text-right">
+                      <div className="flex items-center gap-2 text-slate-400 font-bold mb-2 justify-center">
+                          <HelpCircle size={24}/>
+                          <h2 className="text-xl">مهمة التمويه</h2>
+                      </div>
+                      <p className="text-slate-400 text-sm leading-relaxed text-center">أجب عن هذا السؤال لكي تستغرق نفس وقت المافيا وتوهمهم بأن لديك قدرة خاصة:</p>
+
+                      <div className="p-5 bg-slate-800 border border-slate-600 rounded-xl shadow-inner text-center">
+                          <label className="block text-blue-300 font-black text-lg mb-6">{citizenDummyData.q}</label>
+                          <div className="grid grid-cols-2 gap-3">
+                            {citizenDummyData.opts.map((opt, idx) => (
+                              <button
+                                key={idx}
+                                onClick={() => setDummySelection(idx)}
+                                className={`p-4 rounded-xl font-bold border-2 transition-all ${
+                                  dummySelection === idx
+                                    ? 'bg-blue-600 border-blue-400 text-white shadow-lg'
+                                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-blue-500'
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          if (dummySelection !== null) handleNightChoice(null);
+                        }}
+                        className={`w-full p-4 rounded-xl font-black text-lg transition-all mt-4 border-2 ${
+                          dummySelection !== null
+                            ? 'bg-slate-700 border-slate-500 text-white hover:bg-slate-600 cursor-pointer'
+                            : 'bg-slate-800 border-slate-700 text-slate-600 cursor-not-allowed'
+                        }`}
+                      >
+                        {dummySelection !== null ? 'تأكيد وإنهاء دوري بصمت' : 'اختر إجابة للتمويه أولاً...'}
+                      </button>
+                  </div>
+                ) : (
+                  <>
+                    <h2 className={`text-2xl font-black ${activePlayer.role === ROLES.MAFIA ? 'text-red-400' : 'text-blue-300'}`}>
+                      {activePlayer.role === ROLES.MAFIA ? 'اختر ضحيتك' : activePlayer.role === ROLES.DOCTOR ? 'من ستعالج؟' : activePlayer.role === ROLES.INVESTIGATOR ? 'من تشتبه به؟' : ''}
+                    </h2>
+                    <div className="grid gap-3">
+                      {alivePlayers
+                        .filter(p => activePlayer.role === ROLES.MAFIA ? p.role !== ROLES.MAFIA : true)
+                        .map(p => (
+                        <button key={p.id} onClick={() => handleNightChoice(p.id)} className="p-4 bg-slate-800 border border-slate-600 rounded-xl hover:bg-slate-700 hover:border-blue-400 transition-all text-right flex justify-between items-center group">
+                          <span className="text-xl font-bold text-white">{p.name} {p.id === activePlayer.id && '(أنت)'}</span>
+                          {activePlayer.role === ROLES.MAFIA && <Skull className="text-slate-500 group-hover:text-red-400" size={20} />}
+                          {activePlayer.role === ROLES.DOCTOR && <HeartPulse className="text-slate-500 group-hover:text-green-400" size={20} />}
+                          {activePlayer.role === ROLES.INVESTIGATOR && <Search className="text-slate-500 group-hover:text-blue-400" size={20} />}
+                        </button>
+                      ))}
+                      {(activePlayer.role === ROLES.DOCTOR || activePlayer.role === ROLES.INVESTIGATOR) && (
+                          <button onClick={() => handleNightChoice(null)} className="mt-2 p-4 border border-slate-600 rounded-xl text-slate-400 font-bold hover:bg-slate-800 transition-all">
+                            تخطي (لا أريد استخدام قدرتي)
+                          </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === PHASES.NIGHT_INVESTIGATION_RESULT) {
+      return (
+        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans" dir="rtl">
+          <div className="w-full max-w-md text-center space-y-6 animate-in zoom-in">
+            <div className="bg-slate-900 p-8 rounded-3xl shadow-2xl border border-slate-700">
+              <Search className="mx-auto text-blue-400 mb-4" size={56} />
+              <h2 className="text-xl font-bold text-slate-300 mb-6">نتيجة التحقيق عن: <span className="text-white">{investigationResult.name}</span></h2>
+
+              {investigationResult.isMafia ? (
+                  <div className="p-6 bg-red-900/30 border border-red-500 rounded-2xl mb-8">
+                      <Skull className="mx-auto text-red-500 mb-3" size={48} />
+                      <h1 className="text-4xl font-black text-red-400">مافيا!</h1>
+                  </div>
+              ) : (
+                  <div className="p-6 bg-green-900/30 border border-green-500 rounded-2xl mb-8">
+                      <Shield className="mx-auto text-green-400 mb-3" size={48} />
+                      <h1 className="text-4xl font-black text-green-400">بريء</h1>
+                      <p className="text-green-200 text-sm mt-2 font-bold">قد يكون طبيباً أو مواطناً.</p>
+                  </div>
+              )}
+
+              <button onClick={closeInvestigationResult} className="w-full bg-slate-700 text-white p-4 rounded-xl font-black text-lg hover:bg-slate-600 transition-all">
+                  أخفِ النتيجة ومرر الهاتف
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+  }
+
+  if (phase === PHASES.DAY_SUMMARY) {
+    const victim = players.find(p => p.id === daySummary.diedPlayerId);
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans" dir="rtl">
+        <div className="w-full max-w-md text-center space-y-8 animate-in fade-in">
+          <Sun className="mx-auto text-yellow-400" size={72} />
+          <div className={`p-8 rounded-3xl border-2 ${victim ? 'border-red-500 bg-slate-900' : 'border-green-500 bg-slate-900'}`}>
+            {victim ? (
+              <>
+                <Skull className="mx-auto text-red-500 mb-4" size={56} />
+                <h2 className="text-2xl font-bold text-slate-300">عثرنا على جثة...</h2>
+                <h1 className="text-5xl font-black text-white mt-4">{victim.name}</h1>
+              </>
+            ) : (
+              <>
+                <Shield className="mx-auto text-green-400 mb-4" size={56} />
+                <h1 className="text-3xl font-black text-white">ليلة هادئة</h1>
+                <p className="text-slate-400 font-bold mt-2">الطبيب نجح في إنقاذ الضحية!</p>
+              </>
+            )}
+          </div>
+          <button onClick={() => setPhase(PHASES.VOTING)} className="w-full bg-red-600 text-white p-5 rounded-xl font-black text-2xl hover:bg-red-500 transition-all shadow-lg">
+            بدء التصويت
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === PHASES.VOTING) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans" dir="rtl">
+        <div className="w-full max-w-md space-y-6">
+          <div className="text-center">
+            <h1 className="text-4xl font-black text-white mb-2">ساحة الإعدام</h1>
+            <p className="text-red-400 font-bold">من هو المافيا برأيكم؟</p>
+          </div>
+          <div className="bg-slate-900 p-6 rounded-3xl shadow-2xl border border-slate-700">
+            <div className="grid gap-3">
+              {alivePlayers.map(p => (
+                <button key={p.id} onClick={() => handleVoteExecution(p.id)} className="p-4 bg-slate-800 border border-slate-600 rounded-xl hover:bg-red-900/40 hover:border-red-500 transition-all text-right flex justify-between items-center group">
+                  <span className="text-xl font-bold text-white group-hover:text-red-300 transition-colors">{p.name}</span>
+                  <Skull className="text-slate-500 group-hover:text-red-400 transition-colors" size={24} />
+                </button>
+              ))}
+              <div className="my-2 border-t border-slate-700"></div>
+              <button onClick={() => handleVoteExecution(null)} className="p-4 border border-slate-600 rounded-xl text-slate-300 font-bold hover:bg-slate-800 transition-all text-center">
+                  عدم إعدام أحد (تخطي)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === PHASES.GAME_OVER) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans" dir="rtl">
+        <div className="w-full max-w-md text-center space-y-8 animate-in zoom-in duration-500">
+          <Trophy size={96} className={`mx-auto ${winner === 'MAFIA' ? 'text-red-500' : 'text-blue-400'}`} />
+          <div>
+              <h1 className={`text-5xl font-black mb-2 ${winner === 'MAFIA' ? 'text-red-500' : 'text-blue-400'}`}>
+                  {winner === 'MAFIA' ? 'انتصار المافيا' : 'انتصار المواطنين'}
+              </h1>
+          </div>
+
+          <div className="bg-slate-900 p-6 rounded-2xl shadow-xl border border-slate-700 text-right">
+            <h3 className="text-white font-black text-xl mb-4 border-b border-slate-700 pb-2">كشف الهويات:</h3>
+            <div className="space-y-3">
+            {players.map(p => (
+              <div key={p.id} className="flex justify-between items-center p-3 bg-slate-800 rounded-lg border border-slate-700">
+                <span className={`text-lg font-bold ${p.isAlive ? 'text-white' : 'text-slate-500 line-through'}`}>{p.name}</span>
+                <span className={`px-3 py-1 rounded-md font-black text-sm ${
+                    p.role === ROLES.MAFIA ? 'bg-red-900/50 text-red-400' :
+                    p.role === ROLES.DOCTOR ? 'bg-green-900/50 text-green-400' :
+                    p.role === ROLES.INVESTIGATOR ? 'bg-blue-900/50 text-blue-400' :
+                    'bg-slate-700 text-slate-300'
+                }`}>
+                    {p.role === ROLES.MAFIA ? 'مافيا' : p.role === ROLES.DOCTOR ? 'طبيب' : p.role === ROLES.INVESTIGATOR ? 'محقق' : 'مواطن'}
+                </span>
+              </div>
+            ))}
+            </div>
+          </div>
+          <button onClick={() => {
+              setPlayers(players.map(p => ({ ...p, isAlive: true, role: null })));
+              setPhase(PHASES.SETUP);
+              setWinner(null);
+              setNightActions({ mafiaTarget: null, doctorTarget: null });
+          }} className="w-full bg-blue-600 text-white p-5 rounded-xl font-black text-2xl flex items-center justify-center gap-3 hover:bg-blue-500 transition-all">
+            <RotateCcw /> العب من جديد
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}

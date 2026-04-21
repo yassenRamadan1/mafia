@@ -1,0 +1,128 @@
+<resources>
+    <string name="app_name">مافيا</string>
+    <string name="game_title">مافيا</string>
+    <string name="game_subtitle">صراع البقاء والخداع</string>
+    <string name="start_game">بدء اللعبة</string>
+    <string name="add_player">إضافة لاعب</string>
+    <string name="add_new_player">إضافة لاعب جديد</string>
+    <string name="player_list">قائمة اللاعبين</string>
+    <string name="player_name_hint">اسم اللاعب %1$d</string>
+    <string name="role_settings">إعدادات الأدوار</string>
+    <string name="mafia_count">عدد المافيا</string>
+    <string name="mafia_count_desc">المخربون في المدينة</string>
+    <string name="doctor">الطبيب</string>
+    <string name="investigator">المحقق</string>
+    <string name="citizen">مواطن</string>
+    <string name="mafia">مافيا</string>
+    <string name="dead">مقتول</string>
+    <string name="night_city_sleeping">المدينة تنام بسلام...</string>
+    <string name="pass_phone_silently">مرر الهاتف بصمت تام إلى:</string>
+    <string name="i_am_ready_start">أنا %1$s، ابدأ دوري</string>
+    <string name="camouflage_task">مهمة التمويه والذكاء</string>
+    <string name="camouflage_desc">أجب عن هذا السؤال لكي تستغرق وقتاً يوهم الآخرين بأنك صاحب دور فعال:</string>
+    <string name="confirm_camouflage">تأكيد الإجابة وإنهاء دوري</string>
+    <string name="mafia_prompt">من سيكون ضحيتك الليلة؟</string>
+    <string name="doctor_prompt">من تريد حمايته من المافيا؟</string>
+    <string name="investigator_prompt">من تشك في أمره؟</string>
+    <string name="pass_ability">لا أريد استخدام قدرتي هذه المرة</string>
+    <string name="investigation_result_secret">نتيجة التحقيق السري:</string>
+    <string name="is_mafia_traitor">مافيا خائن!</string>
+    <string name="is_innocent_citizen">مواطن بريء</string>
+    <string name="action_confirmed_success">تم تأكيد اختيارك بنجاح</string>
+    <string name="hide_result_and_pass">أخفِ النتيجة ومرر الهاتف</string>
+    <string name="day_sad_morning">صباح حزين...</string>
+    <string name="day_bright_morning">صباح مشرق!</string>
+    <string name="found_body_desc">عثرنا على جثة هامدة في ساحة المدينة. الضحية هو:</string>
+    <string name="no_one_died_desc">لم يمت أحد هذه الليلة! يبدو أن الطبيب قام بعمل رائع في حماية المواطنين.</string>
+    <string name="start_voting_search">بدء التصويت والبحث عن المافيا</string>
+    <string name="voting_square">ساحة التصويت</string>
+    <string name="voting_instruction">من تعتقدون أنه ينتمي للمافيا؟ تشاوروا ثم اختاروا الشخص المراد إعدامه.</string>
+    <string name="skip_voting_desc">تخطي التصويت (لم يتفق أحد)</string>
+    <string name="confirm_execution_title">هل أنت متأكد من إعدام</string>
+    <string name="cancel">إلغاء</string>
+    <string name="execute_action">إعدام!</string>
+    <string name="city_fell">سقطت المدينة!</string>
+    <string name="city_liberated">تحررت المدينة!</string>
+    <string name="mafia_tightened_grip">المافيا أحكمت قبضتها</string>
+    <string name="citizens_won_traitors">المواطنون انتصروا على الخونة</string>
+    <string name="reveal_final_roles">كشف الأدوار النهائية:</string>
+    <string name="return_to_start_play">العودة للبداية واللعب مجدداً</string>
+    <string name="executed_label">مقتول</string>
+    <string name="hello_label">مرحباً يا</string>
+    <string name="reveal_secret_identity">اكشف عن هويتك السرية</string>
+    <string name="you_are_mafia">أنت المافيا الخائنة</string>
+    <string name="you_are_doctor">أنت الطبيب المنقذ</string>
+    <string name="you_are_investigator">أنت المحقق الذكي</string>
+    <string name="you_are_citizen">أنت مواطن شريف</string>
+    <string name="mafia_goal">مهمتك القضاء على المواطنين في جنح الظلام.</string>
+    <string name="doctor_goal">مهمتك حماية شخص واحد من هجوم المافيا كل ليلة.</string>
+    <string name="investigator_goal">مهمتك التحقيق في هوية شخص واحد كل ليلة.</string>
+    <string name="citizen_goal">مهمتك التعاون مع الآخرين لكشف المافيا بالنهار.</string>
+    <string name="mafia_teammates">زملاؤك في المافيا:</string>
+    <string name="understood_hide_pass">فهمت، إخفاء ومرر الهاتف</string>
+    <string name="lang_toggle_label">لغة اللعبة / Language</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_ar">عربي</string>
+    <string name="mafia_ar">مافيا</string>
+    <string name="mafia_subtitle_ar">صراع البقاء والخداع</string>
+
+    <string-array name="camouflage_questions">
+        <item>ما هي وجبتك المفضلة؟</item>
+        <item>ما هو فصلك المفضل؟</item>
+        <item>أين تفضل قضاء الإجازة؟</item>
+        <item>ما هو مشروبك المفضل؟</item>
+        <item>نوع الأفلام المفضل لك؟</item>
+        <item>إذا كان لديك قوة خارقة، ماذا تختار؟</item>
+        <item>ما هو حيوانك الأليف المفضل؟</item>
+        <item>ما هو لونك المفضل؟</item>
+    </string-array>
+
+    <string-array name="camouflage_options_0">
+        <item>بيتزا</item>
+        <item>برجر</item>
+        <item>شاورما</item>
+        <item>سوشي</item>
+    </string-array>
+    <string-array name="camouflage_options_1">
+        <item>الصيف</item>
+        <item>الشتاء</item>
+        <item>الربيع</item>
+        <item>الخريف</item>
+    </string-array>
+    <string-array name="camouflage_options_2">
+        <item>البحر</item>
+        <item>الجبال</item>
+        <item>المدينة</item>
+        <item>الريف</item>
+    </string-array>
+    <string-array name="camouflage_options_3">
+        <item>القهوة</item>
+        <item>الشاي</item>
+        <item>عصير طازج</item>
+        <item>مشروب غازي</item>
+    </string-array>
+    <string-array name="camouflage_options_4">
+        <item>أكشن</item>
+        <item>كوميدي</item>
+        <item>رعب</item>
+        <item>خيال علمي</item>
+    </string-array>
+    <string-array name="camouflage_options_5">
+        <item>الطيران</item>
+        <item>الاختفاء</item>
+        <item>قراءة الأفكار</item>
+        <item>السفر عبر الزمن</item>
+    </string-array>
+    <string-array name="camouflage_options_6">
+        <item>قطة</item>
+        <item>كلب</item>
+        <item>عصفور</item>
+        <item>سمكة</item>
+    </string-array>
+    <string-array name="camouflage_options_7">
+        <item>الأسود</item>
+        <item>الأزرق</item>
+        <item>الأحمر</item>
+        <item>الأخضر</item>
+    </string-array>
+</resources>

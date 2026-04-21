@@ -1,0 +1,128 @@
+<resources>
+    <string name="app_name">Mafia</string>
+    <string name="game_title">MAFIA</string>
+    <string name="game_subtitle">SURVIVAL AND DECEPTION</string>
+    <string name="start_game">Start Game</string>
+    <string name="add_player">Add Player</string>
+    <string name="add_new_player">+ Add New Player</string>
+    <string name="player_list">Player List</string>
+    <string name="player_name_hint">Player Name %1$d</string>
+    <string name="role_settings">Role Settings</string>
+    <string name="mafia_count">Mafia Count</string>
+    <string name="mafia_count_desc">The saboteurs in the town</string>
+    <string name="doctor">Doctor</string>
+    <string name="investigator">Investigator</string>
+    <string name="citizen">Citizen</string>
+    <string name="mafia">Mafia</string>
+    <string name="dead">Dead</string>
+    <string name="night_city_sleeping">The city sleeps peacefully...</string>
+    <string name="pass_phone_silently">Pass the phone silently to:</string>
+    <string name="i_am_ready_start">I am %1$s, start my turn</string>
+    <string name="camouflage_task">Camouflage Task</string>
+    <string name="camouflage_desc">Answer this question to take time and delude others that you have a special role:</string>
+    <string name="confirm_camouflage">Confirm answer and end my turn</string>
+    <string name="mafia_prompt">Who will be your victim tonight?</string>
+    <string name="doctor_prompt">Who do you want to protect from the Mafia?</string>
+    <string name="investigator_prompt">Who do you suspect?</string>
+    <string name="pass_ability">I don\'t want to use my ability this time</string>
+    <string name="investigation_result_secret">Secret Investigation Result:</string>
+    <string name="is_mafia_traitor">Mafia Traitor!</string>
+    <string name="is_innocent_citizen">Innocent Citizen</string>
+    <string name="action_confirmed_success">Your choice has been confirmed successfully</string>
+    <string name="hide_result_and_pass">Hide result and pass phone</string>
+    <string name="day_sad_morning">Sad morning...</string>
+    <string name="day_bright_morning">Bright morning!</string>
+    <string name="found_body_desc">We found a dead body in the town square. The victim is:</string>
+    <string name="no_one_died_desc">No one died tonight! It seems the doctor did a great job protecting the citizens.</string>
+    <string name="start_voting_search">Start voting and search for Mafia</string>
+    <string name="voting_square">Voting Square</string>
+    <string name="voting_instruction">Who do you think belongs to the Mafia? Consult then choose the person to be executed.</string>
+    <string name="skip_voting_desc">Skip voting (No one agreed)</string>
+    <string name="confirm_execution_title">Are you sure about executing</string>
+    <string name="cancel">Cancel</string>
+    <string name="execute_action">Execute!</string>
+    <string name="city_fell">The City Fell!</string>
+    <string name="city_liberated">The City Liberated!</string>
+    <string name="mafia_tightened_grip">The Mafia has tightened its grip</string>
+    <string name="citizens_won_traitors">Citizens won over the traitors</string>
+    <string name="reveal_final_roles">Final Role Reveal:</string>
+    <string name="return_to_start_play">Return to start and play again</string>
+    <string name="executed_label">Executed</string>
+    <string name="hello_label">Hello,</string>
+    <string name="reveal_secret_identity">Reveal your secret identity</string>
+    <string name="you_are_mafia">You are the Traitor Mafia</string>
+    <string name="you_are_doctor">You are the Saving Doctor</string>
+    <string name="you_are_investigator">You are the Smart Investigator</string>
+    <string name="you_are_citizen">You are an Honest Citizen</string>
+    <string name="mafia_goal">Your mission is to eliminate citizens in the dark.</string>
+    <string name="doctor_goal">Your mission is to protect one person from Mafia attack every night.</string>
+    <string name="investigator_goal">Your mission is to investigate the identity of one person every night.</string>
+    <string name="citizen_goal">Your mission is to cooperate with others to reveal the Mafia during the day.</string>
+    <string name="mafia_teammates">Your Mafia teammates:</string>
+    <string name="understood_hide_pass">Understood, hide and pass</string>
+    <string name="lang_toggle_label">لغة اللعبة / Language</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_ar">عربي</string>
+    <string name="mafia_ar">مافيا</string>
+    <string name="mafia_subtitle_ar">SURVIVAL AND DECEPTION</string>
+
+    <string-array name="camouflage_questions">
+        <item>What is your favorite meal?</item>
+        <item>What is your favorite season?</item>
+        <item>Where do you prefer to spend your vacation?</item>
+        <item>What is your favorite drink?</item>
+        <item>What is your favorite type of movie?</item>
+        <item>If you had a superpower, what would you choose?</item>
+        <item>What is your favorite pet?</item>
+        <item>What is your favorite color?</item>
+    </string-array>
+
+    <string-array name="camouflage_options_0">
+        <item>Pizza</item>
+        <item>Burger</item>
+        <item>Shawarma</item>
+        <item>Sushi</item>
+    </string-array>
+    <string-array name="camouflage_options_1">
+        <item>Summer</item>
+        <item>Winter</item>
+        <item>Spring</item>
+        <item>Autumn</item>
+    </string-array>
+    <string-array name="camouflage_options_2">
+        <item>Sea</item>
+        <item>Mountains</item>
+        <item>City</item>
+        <item>Countryside</item>
+    </string-array>
+    <string-array name="camouflage_options_3">
+        <item>Coffee</item>
+        <item>Tea</item>
+        <item>Fresh Juice</item>
+        <item>Soft Drink</item>
+    </string-array>
+    <string-array name="camouflage_options_4">
+        <item>Action</item>
+        <item>Comedy</item>
+        <item>Horror</item>
+        <item>Sci-Fi</item>
+    </string-array>
+    <string-array name="camouflage_options_5">
+        <item>Flying</item>
+        <item>Invisibility</item>
+        <item>Mind Reading</item>
+        <item>Time Travel</item>
+    </string-array>
+    <string-array name="camouflage_options_6">
+        <item>Cat</item>
+        <item>Dog</item>
+        <item>Bird</item>
+        <item>Fish</item>
+    </string-array>
+    <string-array name="camouflage_options_7">
+        <item>Black</item>
+        <item>Blue</item>
+        <item>Red</item>
+        <item>Green</item>
+    </string-array>
+</resources>
